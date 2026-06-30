@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KisanStore — Smart Crop Storage Advisory</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="logo">🌾 KisanStore</span>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card form-card">
+      <h1>Crop Storage Advisory</h1>
+      <p class="subtitle">Enter your crop and environment details to get a storage recommendation</p>
+
+      <form method="POST" action="/">
+        <label for="crop">Crop Type</label>
+        <select id="crop" name="crop" required>
+          {% for c in crops %}
+            <option value="{{ c }}" {% if c == form_data.crop %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="temperature">Temperature (Celsius)</label>
+        <input type="number" step="0.1" id="temperature" name="temperature"
+               value="{{ form_data.temperature }}" required>
+
+        <label for="humidity">Humidity (%)</label>
+        <input type="number" step="0.1" min="0" max="100" id="humidity" name="humidity"
+               value="{{ form_data.humidity }}" required>
+
+        <label for="days_to_market">Days to Market</label>
+        <input type="number" min="0" id="days_to_market" name="days_to_market"
+               value="{{ form_data.days_to_market }}" required>
+
+        <label for="quantity">Quantity (kg)</label>
+        <input type="number" step="0.1" min="0" id="quantity" name="quantity"
+               value="{{ form_data.quantity }}" required>
+
+        <label for="season">Season</label>
+        <select id="season" name="season" required>
+          {% for s in seasons %}
+            <option value="{{ s }}" {% if s == form_data.season %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="state">State</label>
+        <select id="state" name="state" required>
+          {% for st in states %}
+            <option value="{{ st }}" {% if st == form_data.state %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-primary">Get Recommendation</button>
+      </form>
+    </section>
+
+    {% if result and not result.error %}
+    <section class="card result-card">
+      <h2>Recommendation Result</h2>
+      <p class="confidence">Model Confidence: {{ result.confidence }}%</p>
+
+      <div class="result-pill
+        {% if result.label == 'Cold Storage' %}pill-cold
+        {% elif result.label == 'Normal Store' %}pill-normal
+        {% else %}pill-sell{% endif %}">
+        {{ result.label.upper() }}
+      </div>
+
+      <table class="summary-table">
+        <tr><td>Crop</td><td>{{ result.crop }}</td></tr>
+        <tr><td>Temperature</td><td>{{ result.temperature }}°C</td></tr>
+        <tr><td>Humidity</td><td>{{ result.humidity }}%</td></tr>
+        <tr><td>Days to Market</td><td>{{ result.days_to_market }} days</td></tr>
+        <tr><td>Quantity</td><td>{{ result.quantity }} kg</td></tr>
+        <tr><td>Season</td><td>{{ result.season }}</td></tr>
+        <tr><td>State</td><td>{{ result.state }}</td></tr>
+      </table>
+    </section>
+
+    <section class="card advisory-card">
+      <div class="advisory-header">
+        <h2>{{ result.crop }}</h2>
+        <span class="risk-badge {% if advisory.risk_level == 'High Risk' %}risk-high{% else %}risk-low{% endif %}">
+          {{ advisory.risk_level }} {% if advisory.risk_level == 'High Risk' %}⚠️{% else %}✅{% endif %}
+        </span>
+      </div>
+
+      <div class="advisory-grid">
+        <div class="advisory-box box-green">
+          <span class="box-label">Ideal Temperature</span>
+          <span class="box-value">{{ advisory.ideal_temp }}</span>
+        </div>
+        <div class="advisory-box box-blue">
+          <span class="box-label">Ideal Humidity</span>
+          <span class="box-value">{{ advisory.ideal_humidity }}</span>
+        </div>
+        <div class="advisory-box box-orange">
+          <span class="box-label">Shelf Life</span>
+          <span class="box-value">{{ advisory.shelf_life }}</span>
+        </div>
+        <div class="advisory-box box-purple">
+          <span class="box-label">Storage Method</span>
+          <span class="box-value">{{ advisory.method }}</span>
+        </div>
+      </div>
+
+      {% if advisory.issues %}
+      <div class="notice notice-warning">
+        <strong>❌ Issues With Your Conditions</strong>
+        <ul>
+          {% for issue in advisory.issues %}
+            <li>{{ issue }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <div class="notice notice-success">
+        <strong>✅ Conditions Look Good</strong>
+        <p>Your current temperature and humidity are within the ideal range for this crop.</p>
+      </div>
+      {% endif %}
+
+      <div class="notice notice-tips">
+        <strong>💡 Essential Storage Tips</strong>
+        <ul>
+          {% for tip in advisory.tips %}
+            <li>→ {{ tip }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <a href="/" class="btn-outline">← Check Another Crop</a>
+    </section>
+    {% elif result and result.error %}
+    <section class="card error-card">
+      <p>⚠️ Something went wrong: {{ result.error }}</p>
+    </section>
+    {% endif %}
+
+  </main>
+
+  <footer class="footer">
+    <p>KisanStore &middot; Smart Crop Storage Recommendation System</p>
+  </footer>
+
+</body>
+</html>
